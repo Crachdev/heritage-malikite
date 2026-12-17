@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1d6b4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Héritage malikite</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1d2b22;--mut:#5d6b62;--g:#1d6b4a;--gl:#e7efe9;--line:#e3ddd0;--warn:#fff4d6;--wb:#e5c35c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 40px}
+h1{margin:8px 0 2px;font-size:26px;color:var(--g)}
+.sub{color:var(--mut);font-size:14px;margin-bottom:14px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 12px #0000001a}
+h2{margin:0 0 8px;font-size:16px;color:var(--g)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row small{display:block;color:var(--mut);font-size:12.5px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:12px;border:1px solid var(--g);background:#fff;color:var(--g);border-radius:10px;font-size:16px;cursor:pointer}
+.seg button.on{background:var(--g);color:#fff}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:42px;height:42px;border-radius:10px;border:1px solid var(--g);background:#fff;color:var(--g);font-size:22px;line-height:1;cursor:pointer}
+.step output{min-width:28px;text-align:center;font-weight:700;font-size:18px}
+.sw{width:56px;height:34px;border-radius:17px;border:1px solid var(--g);background:#fff;position:relative;cursor:pointer;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--g);transition:transform .15s}
+.sw.on{background:var(--g)}.sw.on::after{background:#fff;transform:translateX(22px)}
+button:focus-visible{outline:3px solid #e8b84a;outline-offset:2px}
+.res{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.res b{font-size:16px}.res .f{font-size:21px;font-weight:700;color:var(--g);text-align:right}
+.res .p{font-size:13px;color:var(--mut);text-align:right;white-space:nowrap}
+.why{color:var(--mut);font-size:12.5px;margin-top:2px}
+.bar{height:6px;border-radius:3px;background:var(--g);margin-top:6px}
+.tot{display:flex;justify-content:space-between;padding-top:10px;font-weight:700}
+.note{background:var(--gl);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+.warn{background:var(--warn);border:1px solid var(--wb);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+.err{background:#fde8e8;border:1px solid #e19a9a;border-radius:10px;padding:12px;font-size:15px}
+.ex{font-size:14px;color:var(--mut);padding:4px 0}
+.act{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.act button{padding:12px 16px;border:0;border-radius:10px;background:var(--g);color:#fff;font-size:15px;cursor:pointer}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-top:10px}
+.chk input{width:22px;height:22px;margin-top:1px;accent-color:var(--g)}
+footer{color:var(--mut);font-size:12.5px;margin-top:6px}
+details{font-size:14px}summary{cursor:pointer;color:var(--g);font-weight:600}
+details li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Héritage malikite</h1>
+<div class="sub">Calcul des parts successorales selon l'école malikite. Tout se passe dans votre navigateur : aucune donnée n'est envoyée ni conservée.</div>
+
+<div class="card"><h2>Le défunt est</h2>
+<div class="seg" id="defunt"><button data-v="homme" class="on">Un homme</button><button data-v="femme">Une femme</button></div></div>
+
+<div class="card" id="form"></div>
+
+<div class="card" id="out" aria-live="polite"></div>
+
+<div class="card"><details><summary>Règles appliquées et limites</summary>
+<ul>
+<li>Parts fixes : époux 1/2 ou 1/4 ; épouses 1/4 ou 1/8 (partagé) ; fille 1/2, filles 2/3 ; mère 1/6 ou 1/3 ; père 1/6 puis le reste ; grand-mères 1/6 ; sœur germaine 1/2, sœurs 2/3.</li>
+<li>Héritiers au reste : fils (2 parts) et filles (1 part) ; à défaut, petits-fils par un fils ; à défaut, père ou grand-père ; à défaut, frères germains.</li>
+<li><b>'Awl</b> : si les parts fixes dépassent 1, elles sont réduites proportionnellement.</li>
+<li><b>Umariyyatayn</b> : conjoint, père et mère seuls, la mère reçoit le tiers du reste après le conjoint.</li>
+<li>Les frères et sœurs, même exclus par le père, comptent pour ramener la mère à 1/6 dès qu'ils sont deux ou plus.</li>
+<li><b>Radd</b> (option) : s'il reste une part sans héritier au reste, la doctrine classique la verse au trésor public. Beaucoup de malikites tardifs la redistribuent aux héritiers à part fixe, conjoint exclu.</li>
+<li><b>Non pris en charge</b> : frères et sœurs consanguins ou utérins, oncles, neveux, petits-enfants par une fille, autres degrés, et le grand-père paternel avec frères et sœurs (cas à confier à un savant).</li>
+<li>Les règles des grands-parents sont celles où les avis varient le plus : faites-les valider.</li>
+</ul></details></div>
+
+<footer>Outil indicatif, sans valeur juridique ni religieuse. À faire valider par un savant ou un notaire avant d'écrire une clause bénéficiaire. Auteur : Crachdev.</footer>
+</main>
+
+<script>
+'use strict';
+/* Moteur de calcul successoral, école malikite. Fractions exactes (BigInt). */
+(function (root) {
+  const B = BigInt;
+  const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { const t = a % b; a = b; b = t; } return a; };
+
+  class Fr {
+    constructor(n, d = 1n) {
+      n = B(n); d = B(d);
+      if (d < 0n) { n = -n; d = -d; }
+      const k = gcd(n, d) || 1n;
+      this.n = n / k; this.d = d / k;
+    }
+    add(o) { return new Fr(this.n * o.d + o.n * this.d, this.d * o.d); }
+    sub(o) { return new Fr(this.n * o.d - o.n * this.d, this.d * o.d); }
+    mul(o) { return new Fr(this.n * o.n, this.d * o.d); }
+    div(o) { return new Fr(this.n * o.d, this.d * o.n); }
+    cmp(o) { const x = this.n * o.d - o.n * this.d; return x < 0n ? -1 : x > 0n ? 1 : 0; }
+    isZero() { return this.n === 0n; }
+    toString() { return this.d === 1n ? String(this.n) : this.n + '/' + this.d; }
+    num() { return Number(this.n) / Number(this.d); }
+  }
+
+  const F = (n, d = 1) => new Fr(n, d);
+  const Z = F(0), ONE = F(1);
+  const ORDER = ['mari', 'epouses', 'pere', 'gp', 'mere', 'gmm', 'gmp', 'fils', 'filles', 'pfils', 'pfilles', 'freres', 'soeurs'];
+  const LAB = {
+    mari: ['Époux', 'Époux'], epouses: ['Épouse', 'Épouses'],
+    pere: ['Père', 'Père'], mere: ['Mère', 'Mère'],
+    gp: ['Grand-père paternel', 'Grand-père paternel'],
+    gmm: ['Grand-mère maternelle', 'Grand-mère maternelle'],
+    gmp: ['Grand-mère paternelle', 'Grand-mère paternelle'],
+    fils: ['Fils', 'Fils'], filles: ['Fille', 'Filles'],
+    pfils: ['Petit-fils (par un fils décédé)', 'Petits-fils (par un fils décédé)'],
+    pfilles: ['Petite-fille (par un fils décédé)', 'Petites-filles (par un fils décédé)'],
+    freres: ['Frère germain', 'Frères germains'], soeurs: ['Sœur germaine', 'Sœurs germaines']
+  };
+
+  function calcul(inp, opts) {
+    opts = opts || {};
+    const n = k => { const v = Math.floor(Number(inp[k]) || 0); return v > 0 ? Math.min(v, 99) : 0; };
+    const homme = inp.defunt !== 'femme';
+    const mari = homme ? 0 : Math.min(1, n('mari'));
+    const epouses = homme ? Math.min(4, n('epouses')) : 0;
+    const pere = n('pere') > 0 ? 1 : 0, mere = n('mere') > 0 ? 1 : 0;
+    const gp = n('gp') > 0 ? 1 : 0, gmm = n('gmm') > 0 ? 1 : 0, gmp = n('gmp') > 0 ? 1 : 0;
+    const fils = n('fils'), filles = n('filles'), pfils = n('pfils'), pfilles = n('pfilles');
+    const freres = n('freres'), soeurs = n('soeurs');
+
+    const res = { lignes: [], exclus: [], notes: [], erreur: null, total: Z, reste: Z, awl: false, radd: false };
+    const L = new Map();
+    const lab = (id, c) => LAB[id][c > 1 ? 1 : 0];
+    const add = (id, count, share, why) => L.set(id, { id, label: lab(id, count), count, share, why });
+    const excl = (id, count, why) => { if (count > 0) res.exclus.push({ label: lab(id, count), count, why }); };
+
+    if (!(mari + epouses + pere + mere + gp + gmm + gmp + fils + filles + pfils + pfilles + freres + soeurs)) {
+      res.erreur = 'Aucun héritier sélectionné.';
+      return res;
+    }
+
+    const hasMaleDesc = fils > 0 || pfils > 0;
+    const hasDesc = fils + filles + pfils + pfilles > 0;
+    const sibs = freres + soeurs;
+    const effGP = gp && !pere;
+
+    if (effGP && sibs > 0 && !hasMaleDesc) {
+      res.erreur = 'Cas non pris en charge : grand-père paternel avec frères et sœurs. ' +
+        'La règle (partage, tiers du reste ou sixième) est délicate : à faire calculer par un savant ou un notaire.';
+      return res;
+    }
+
+    // Conjoint
+    if (mari) add('mari', 1, hasDesc ? F(1, 4) : F(1, 2), hasDesc ? '1/4 : le défunt laisse un descendant' : '1/2 : aucun descendant');
+    if (epouses) add('epouses', epouses, hasDesc ? F(1, 8) : F(1, 4),
+      (hasDesc ? '1/8' : '1/4') + (epouses > 1 ? ' partagé à parts égales entre les épouses' : '') + (hasDesc ? ' : le défunt laisse un descendant' : ' : aucun descendant'));
+
+    // Mère
+    const umar = mere && pere && !hasDesc && sibs < 2 && (mari || epouses);
+    if (mere) {
+      let s, why;
+      if (umar) { s = ONE.sub(mari ? F(1, 2) : F(1, 4)).div(F(3)); why = '1/3 du reste après le conjoint (cas des Umariyyatayn)'; }
+      else if (hasDesc) { s = F(1, 6); why = '1/6 : le défunt laisse un descendant'; }
+      else if (sibs >= 2) { s = F(1, 6); why = '1/6 : au moins deux frères/sœurs (même exclus par le père)'; }
+      else { s = F(1, 3); why = '1/3 : ni descendant, ni deux frères/sœurs'; }
+      add('mere', 1, s, why);
+    }
+
+    // Père ou grand-père paternel
+    const head = pere ? 'pere' : (effGP ? 'gp' : null);
+    if (head && hasDesc) add(head, 1, F(1, 6), hasMaleDesc ? '1/6 : le défunt laisse un descendant masculin' : '1/6, plus le reste (descendance féminine seule)');
+    if (gp && pere) excl('gp', 1, 'Exclu par le père');
+
+    // Grands-mères (deux seulement : maternelle et paternelle)
+    const mmOK = gmm && !mere, mpOK = gmp && !mere && !pere;
+    if (gmm && !mmOK) excl('gmm', 1, 'Exclue par la mère');
+    if (gmp && !mpOK) excl('gmp', 1, mere ? 'Exclue par la mère' : 'Exclue par le père');
+    const ge = (mmOK ? 1 : 0) + (mpOK ? 1 : 0);
+    if (ge) {
+      const s = F(1, 6 * ge), why = ge === 2 ? '1/6 partagé entre les deux grands-mères' : '1/6';
+      if (mmOK) add('gmm', 1, s, why);
+      if (mpOK) add('gmp', 1, s, why);
+    }
+
+    // Descendants
+    let asabaKey = null, members = [];
+    const grp = (list) => list.filter(m => m.c > 0);
+    if (fils > 0) {
+      asabaKey = 'desc';
+      members = grp([{ id: 'fils', w: 2, c: fils }, { id: 'filles', w: 1, c: filles }]);
+      excl('pfils', pfils, 'Exclus par le fils'); excl('pfilles', pfilles, 'Exclues par le fils');
+    } else {
+      if (filles > 0) add('filles', filles, filles === 1 ? F(1, 2) : F(2, 3), filles === 1 ? '1/2 : fille unique' : '2/3 partagés à parts égales');
+      if (pfils > 0) {
+        asabaKey = 'gdesc';
+        members = grp([{ id: 'pfils', w: 2, c: pfils }, { id: 'pfilles', w: 1, c: pfilles }]);
+      } else if (pfilles > 0) {
+        if (filles === 0) add('pfilles', pfilles, pfilles === 1 ? F(1, 2) : F(2, 3), pfilles === 1 ? '1/2 : petite-fille unique, à défaut de fille' : '2/3 partagés à parts égales, à défaut de fille');
+        else if (filles === 1) add('pfilles', pfilles, F(1, 6), '1/6 : complète les 2/3 avec la fille');
+        else excl('pfilles', pfilles, 'Exclues par les deux filles (ou plus)');
+      }
+    }
+    if (!asabaKey && head && !hasMaleDesc) asabaKey = 'head';
+
+    // Fratrie germaine
+    if (sibs > 0) {
+      if (pere || hasMaleDesc) {
+        const why = pere ? 'Exclus par le père' : 'Exclus par le fils ou le petit-fils';
+        excl('freres', freres, why); excl('soeurs', soeurs, why);
+      } else if (freres > 0) {
+        asabaKey = 'sibs'; members = grp([{ id: 'freres', w: 2, c: freres }, { id: 'soeurs', w: 1, c: soeurs }]);
+      } else if (hasDesc) {
+        asabaKey = 'sibs'; members = grp([{ id: 'soeurs', w: 1, c: soeurs }]);
+        res.notes.push('Sœur(s) germaine(s) avec fille ou petite-fille : elles héritent du reste (ta\'sib ma\'a al-ghayr).');
+      } else {
+        add('soeurs', soeurs, soeurs === 1 ? F(1, 2) : F(2, 3), soeurs === 1 ? '1/2 : sœur unique' : '2/3 partagés à parts égales');
+      }
+    }
+
+    // Total des parts fixes
+    let T = Z;
+    for (const l of L.values()) T = T.add(l.share);
+    let R = Z;
+
+    if (T.cmp(ONE) > 0) {
+      res.awl = true;
+      res.notes.push('\'Awl : les parts fixes totalisent ' + T + ' (plus que 1). Toutes sont réduites proportionnellement pour tenir dans 1.');
+      for (const l of L.values()) { l.why += ' (part réduite par l\'\'awl)'.replace("''", "'"); l.share = l.share.div(T); }
+      if (asabaKey) {
+        const ids = asabaKey === 'head' ? [head] : members.map(m => m.id);
+        ids.forEach(id => { if (!L.has(id)) excl(id, id === 'pere' || id === 'gp' ? 1 : ({ fils, filles, pfils, pfilles, freres, soeurs })[id], 'Plus de reste après les parts fixes (\'awl)'); });
+      }
+      asabaKey = null;
+    } else {
+      R = ONE.sub(T);
+      if (R.isZero()) {
+        if (asabaKey) {
+          const ids = asabaKey === 'head' ? [head] : members.map(m => m.id);
+          ids.forEach(id => { if (!L.has(id)) excl(id, id === 'pere' || id === 'gp' ? 1 : ({ fils, filles, pfils, pfilles, freres, soeurs })[id], 'Les parts fixes épuisent la succession : il ne reste rien'); });
+        }
+        asabaKey = null;
+      } else if (asabaKey === 'head') {
+        const l = L.get(head);
+        if (l) l.share = l.share.add(R);
+        else add(head, 1, R, 'Héritier au reste : reçoit tout ce qui reste');
+        R = Z;
+      } else if (asabaKey) {
+        const W = members.reduce((a, m) => a + m.c * m.w, 0);
+        for (const m of members) {
+          const part = R.mul(F(m.c * m.w)).div(F(W));
+          const why = members.length > 1 ? 'Reste partagé : 2 parts par homme, 1 part par femme' : 'Héritier(s) au reste';
+          if (L.has(m.id)) { const l = L.get(m.id); l.share = l.share.add(part); l.why += ' + reste'; }
+          else add(m.id, m.c, part, why);
+        }
+        R = Z;
+      }
+    }
+
+    // Reste sans héritier au reste
+    if (!R.isZero()) {
+      const nonSp = [...L.values()].filter(l => l.id !== 'mari' && l.id !== 'epouses');
+      if (opts.radd && nonSp.length) {
+        let S = Z; nonSp.forEach(l => { S = S.add(l.share); });
+        nonSp.forEach(l => { l.share = l.share.add(R.mul(l.share).div(S)); });
+        res.radd = true;
+        res.notes.push('Radd appliqué : le reste (' + R + ') est redistribué aux héritiers à part fixe, conjoint exclu. C\'est l\'avis des malikites tardifs ; la doctrine classique le verse au trésor public.');
+        R = Z;
+      } else {
+        res.reste = R;
+      }
+    }
+
+    res.lignes = ORDER.filter(id => L.has(id)).map(id => {
+      const l = L.get(id);
+      l.per = l.share.div(F(l.count));
+      return l;
+    });
+    let tot = R;
+    res.lignes.forEach(l => { tot = tot.add(l.share); });
+    res.total = tot;
+    if (umar) res.notes.push('Cas des Umariyyatayn (conjoint + père + mère) : la mère reçoit le tiers du reste après le conjoint, et le père le reste.');
+    return res;
+  }
+
+  /* Pourcentages au centième ; la somme est ajustée à 100 % si le total est 1. */
+  function pourcents(res) {
+    const items = res.lignes.map(l => {
+      const x = l.share.n * 10000n;
+      return { l, fl: x / l.share.d, rem: Number(x % l.share.d) / Number(l.share.d) };
+    });
+    const plain = items.map(v => v.fl + (v.rem >= 0.5 ? 1n : 0n));
+    let vals = plain.slice(), ajuste = false;
+    if (res.total.cmp(ONE) === 0 && res.reste.isZero() && items.length) {
+      let S = items.reduce((a, v) => a + v.fl, 0n);
+      let miss = Number(10000n - S);
+      vals = items.map(v => v.fl);
+      // Les parts identiques (ex. père et mère) reçoivent toujours le même ajustement.
+      const idx = [...items.keys()].sort((a, b) => items[b].rem - items[a].rem);
+      const groups = [];
+      idx.forEach(i => {
+        const g = groups.find(x => x.key === String(items[i].l.share));
+        if (g) g.ids.push(i); else groups.push({ key: String(items[i].l.share), ids: [i] });
+      });
+      for (const g of groups) { if (miss <= 0) break; if (g.ids.length <= miss) { g.ids.forEach(i => { vals[i] += 1n; }); miss -= g.ids.length; } }
+      if (miss > 0) idx.filter(i => vals[i] === items[i].fl).slice(0, miss).forEach(i => { vals[i] += 1n; });
+      ajuste = vals.some((v, i) => v !== plain[i]);
+    }
+    const fmt = v => (Number(v) / 100).toFixed(2).replace(/0$/, '').replace(/\.0$/, '').replace('.', ',');
+    const map = {};
+    items.forEach((v, i) => {
+      const per = v.l.per, x = per.n * 10000n, r = Number(x % per.d) / Number(per.d);
+      map[v.l.id] = { groupe: fmt(vals[i]), parTete: fmt(x / per.d + (r >= 0.5 ? 1n : 0n)) };
+    });
+    return { map, ajuste };
+  }
+
+  const api = { Fr, calcul, pourcents, LAB };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Heritage = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const H = window.Heritage;
+  const st = { defunt: 'homme', radd: false };
+  const GROUPS = [
+    ['Conjoint', [['epouses', 'Épouses', 'jusqu\'à 4', 4, 'homme'], ['mari', 'Époux', '', 1, 'femme']]],
+    ['Parents', [['pere', 'Père vivant', '', 1], ['mere', 'Mère vivante', '', 1]]],
+    ['Grands-parents', [['gp', 'Grand-père paternel', '', 1], ['gmm', 'Grand-mère maternelle', '', 1], ['gmp', 'Grand-mère paternelle', '', 1]]],
+    ['Enfants', [['fils', 'Fils', '', 30], ['filles', 'Filles', '', 30]]],
+    ['Petits-enfants', [['pfils', 'Petits-fils', 'enfants d\'un fils déjà décédé', 30], ['pfilles', 'Petites-filles', 'enfants d\'un fils déjà décédé', 30]]],
+    ['Frères et sœurs', [['freres', 'Frères germains', 'même père et même mère', 30], ['soeurs', 'Sœurs germaines', 'même père et même mère', 30]]]
+  ];
+  const V = {};
+  const $ = (s) => document.querySelector(s);
+
+  function stepper(id, max) {
+    const w = document.createElement('div');
+    if (max === 1) {
+      const b = document.createElement('button');
+      b.className = 'sw' + (V[id] ? ' on' : ''); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!!V[id]));
+      b.onclick = () => { V[id] = V[id] ? 0 : 1; b.classList.toggle('on', !!V[id]); b.setAttribute('aria-checked', String(!!V[id])); run(); };
+      w.appendChild(b); return w;
+    }
+    w.className = 'step';
+    const m = document.createElement('button'), o = document.createElement('output'), p = document.createElement('button');
+    m.type = p.type = 'button'; m.textContent = '−'; p.textContent = '+'; o.textContent = String(V[id] || 0);
+    m.setAttribute('aria-label', 'Moins'); p.setAttribute('aria-label', 'Plus');
+    m.onclick = () => { V[id] = Math.max(0, (V[id] || 0) - 1); o.textContent = V[id]; run(); };
+    p.onclick = () => { V[id] = Math.min(max, (V[id] || 0) + 1); o.textContent = V[id]; run(); };
+    w.append(m, o, p); return w;
+  }
+
+  function build() {
+    const f = $('#form'); f.innerHTML = '';
+    GROUPS.forEach(([titre, items]) => {
+      const rows = items.filter(i => !i[4] || i[4] === st.defunt);
+      const h = document.createElement('h2'); h.textContent = titre; f.appendChild(h);
+      rows.forEach(([id, lab, hint, max]) => {
+        const r = document.createElement('div'); r.className = 'row';
+        const l = document.createElement('div');
+        const t = document.createElement('span'); t.textContent = lab; l.appendChild(t);
+        if (hint) { const s = document.createElement('small'); s.textContent = hint; l.appendChild(s); }
+        r.append(l, stepper(id, max)); f.appendChild(r);
+      });
+    });
+  }
+
+  function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+  function run() {
+    const inp = Object.assign({ defunt: st.defunt }, V);
+    if (st.defunt === 'homme') inp.mari = 0; else inp.epouses = 0;
+    const out = $('#out'); out.innerHTML = '';
+    out.appendChild(el('h2', null, 'Résultat'));
+    const r = H.calcul(inp, { radd: st.radd });
+    if (r.erreur) { out.appendChild(el('div', 'err', r.erreur)); window.__res = null; return; }
+    const pc = H.pourcents(r);
+    r.lignes.forEach(l => {
+      const row = el('div', 'res'), left = el('div'), right = el('div');
+      left.appendChild(el('b', null, l.label + (l.count > 1 ? ' (×' + l.count + ')' : '')));
+      left.appendChild(el('div', 'why', l.why));
+      const bar = el('div', 'bar'); bar.style.width = Math.max(2, Math.round(l.share.num() * 100)) + '%'; left.appendChild(bar);
+      right.appendChild(el('div', 'f', String(l.share)));
+      const p = pc.map[l.id];
+      right.appendChild(el('div', 'p', p.groupe + ' %'));
+      if (l.count > 1) right.appendChild(el('div', 'p', 'chacun : ' + l.per + ' (≈ ' + p.parTete + ' %)'));
+      row.append(left, right); out.appendChild(row);
+    });
+    if (!r.reste.isZero()) {
+      const row = el('div', 'res'), left = el('div'), right = el('div');
+      left.appendChild(el('b', null, 'Reste non attribué'));
+      left.appendChild(el('div', 'why', 'Aucun héritier au reste : doctrine classique, trésor public'));
+      right.appendChild(el('div', 'f', String(r.reste)));
+      row.append(left, right); out.appendChild(row);
+    }
+    const tot = el('div', 'tot'); tot.append(el('span', null, 'Total'), el('span', null, String(r.total) + ' = ' + (r.total.num() * 100).toFixed(2).replace('.', ',').replace(/,00$/, '') + ' %'));
+    out.appendChild(tot);
+    if (pc.ajuste) out.appendChild(el('div', 'note', 'Les pourcentages sont arrondis au centième, avec un ajustement minimal pour atteindre 100 %. Les fractions restent la référence exacte : privilégiez-les dans la clause.'));
+    r.notes.forEach(n => out.appendChild(el('div', 'note', n)));
+    if (r.exclus.length) {
+      out.appendChild(el('h2', null, 'N\'héritent pas'));
+      r.exclus.forEach(x => out.appendChild(el('div', 'ex', x.label + (x.count > 1 ? ' (×' + x.count + ')' : '') + ' : ' + x.why)));
+    }
+    if (!r.reste.isZero() || r.radd) {
+      const lab = el('label', 'chk'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = st.radd;
+      c.onchange = () => { st.radd = c.checked; run(); };
+      lab.append(c, el('span', null, 'Appliquer le radd (redistribuer le reste aux héritiers à part fixe, conjoint exclu)'));
+      out.appendChild(lab);
+      if (!r.reste.isZero()) out.appendChild(el('div', 'warn', 'Pour une clause d\'assurance-vie, les parts doivent totaliser 1 : choisissez avec un savant comment traiter ce reste.'));
+    }
+    const act = el('div', 'act'), cp = el('button', null, 'Copier le résultat'); cp.type = 'button';
+    cp.onclick = () => {
+      const lines = r.lignes.map(l => l.label + (l.count > 1 ? ' (×' + l.count + ', chacun ' + l.per + ')' : '') + ' : ' + l.share + ' (' + pc.map[l.id].groupe + ' %)');
+      if (!r.reste.isZero()) lines.push('Reste non attribué : ' + r.reste);
+      const txt = lines.join('\n') + '\n\nCalcul indicatif (école malikite), à faire valider.';
+      const done = () => { cp.textContent = 'Copié ✓'; setTimeout(() => { cp.textContent = 'Copier le résultat'; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => { }); else { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { } t.remove(); }
+    };
+    act.appendChild(cp); out.appendChild(act);
+    window.__res = r;
+  }
+
+  document.querySelectorAll('#defunt button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#defunt button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+    st.defunt = b.dataset.v; V.mari = 0; V.epouses = 0; build(); run();
+  });
+  build(); run();
+})();
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>
+</body>
+</html>
